@@ -1,0 +1,105 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+%labels
+    Author Domnique M
+    Description River Heights geospatial processing tool
+
+%environment
+    export PYTHONUNBUFFERED=1
+    export PYTHONPATH=/opt/dangle_wrangler:$PYTHONPATH
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+
+    apt-get update
+
+    apt-get install -y \
+        python3 \
+        python3-pip \
+        python3-venv \
+        gdal-bin \
+        libgdal-dev \
+        libgeos-dev \
+        libproj-dev \
+        proj-bin \
+        proj-data \
+        build-essential
+
+    python3 -m venv --system-site-packages /opt/venv
+
+    /opt/venv/bin/pip install \
+        --no-cache-dir \
+        geopandas \
+        shapely \
+        pyproj \
+        fiona
+
+    mkdir -p /opt/dangle_wrangler
+
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%files
+    dangle_wrangler.py /opt/dangle_wrangler/dangle_wrangler.py
+    geodshapes /opt/dangle_wrangler/geodshapes
+
+%runscript
+    exec /opt/venv/bin/python \
+        /opt/dangle_wrangler/dangle_wrangler.py "$@"
+
+%test
+
+    echo "======================================"
+    echo "Testing Python..."
+    echo "======================================"
+
+    /opt/venv/bin/python --version
+
+    echo "======================================"
+    echo "Testing GeoPandas..."
+    echo "======================================"
+
+    /opt/venv/bin/python -c \
+        "import geopandas; print('GeoPandas:', geopandas.__version__)"
+
+    echo "======================================"
+    echo "Testing Shapely..."
+    echo "======================================"
+
+    /opt/venv/bin/python -c \
+        "import shapely; print('Shapely:', shapely.__version__)"
+
+    echo "======================================"
+    echo "Testing PyProj..."
+    echo "======================================"
+
+    /opt/venv/bin/python -c \
+        "import pyproj; print('PyProj:', pyproj.__version__)"
+
+    echo "======================================"
+    echo "Testing Fiona..."
+    echo "======================================"
+
+    /opt/venv/bin/python -c \
+        "import fiona; print('Fiona:', fiona.__version__)"
+
+    echo "======================================"
+    echo "Testing geodshapes..."
+    echo "======================================"
+
+    PYTHONPATH=/opt/dangle_wrangler \
+        /opt/venv/bin/python -c \
+        "from geodshapes import geodshapes; print('geodshapes OK')"
+
+    echo "======================================"
+    echo "Testing River Heights..."
+    echo "======================================"
+
+    /opt/venv/bin/python \
+        /opt/dangle_wrangler/dangle_wrangler.py \
+        --help
+
+    echo "======================================"
+    echo "Container test successful."
+    echo "======================================"
